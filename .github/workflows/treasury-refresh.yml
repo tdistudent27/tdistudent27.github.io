@@ -1,0 +1,121 @@
+name: Treasury Lab — daily refresh
+
+on:
+  schedule:
+    - cron: "23 6 * * *"
+  workflow_dispatch:
+
+# Both publishers share this group, so older builds cannot race a refresh.
+concurrency:
+  group: pages-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  refresh:
+    # Unset/false until the owner explicitly approves production operation.
+    if: vars.TREASURY_PRODUCTION_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pages: read
+    env:
+      TREASURY_RESEARCH_ROOT: ${{ github.workspace }}/_research
+      RUBYOPT: "-EUTF-8"
+    steps:
+      - name: Check out website
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 1
+      - name: Check out pinned research implementation
+        uses: actions/checkout@v4
+        with:
+          repository: tdistudent27/diebold_li_model
+          ref: d1d152a9dfaebde899b50e6f7895ddca552ffc2b
+          path: _research
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: _forecasting/requirements.txt
+      - name: Install scientific dependencies
+        run: python -m pip install -r _forecasting/requirements.txt
+      - name: Test numerical adapter and research implementation
+        run: |
+          python -m unittest discover -s _research/tests -v
+          python -m unittest discover -s _forecasting/tests -v
+      - name: Retrieve FRED data and generate all forecasts
+        run: python _forecasting/generate.py
+      - name: Independently validate serialized bundle
+        run: python _forecasting/generate.py --validate-only
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Verify frontend selections and unit conventions
+        run: node --test _forecasting/tests/test_frontend.mjs
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3.13"
+          bundler-cache: true
+      - name: Install existing site build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y imagemagick
+          python -m pip install nbconvert
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+      - name: Build the complete website with the validated snapshot
+        env:
+          JEKYLL_ENV: production
+        run: bundle exec jekyll build
+      - name: Validate the exact deployment artifact
+        run: python _forecasting/check_build.py _site
+      - name: Commit genuine successful retrieval and generation updates
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- assets/treasury-lab/data
+          if ! git diff --cached --quiet; then
+            git commit -m "Refresh Treasury data, forecasts and successful-update metadata"
+            git push origin "HEAD:${{ github.event.repository.default_branch }}"
+          fi
+      - name: Upload the same build for Pages deployment
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+          retention-days: 1
+      - name: Report a failed update without replacing the live website
+        if: failure()
+        run: |
+          echo "::error::Treasury update failed. The last deployed forecast remains online."
+          echo "### Treasury refresh failed" >> "$GITHUB_STEP_SUMMARY"
+          echo "No incomplete snapshot was deployed. Review this run, fix the cause, and use the manual workflow trigger." >> "$GITHUB_STEP_SUMMARY"
+          echo "Enable GitHub Actions failure notifications in your account notification settings." >> "$GITHUB_STEP_SUMMARY"
+      - name: Record successful preparation
+        run: |
+          echo "### Validated Treasury snapshot ready for deployment" >> "$GITHUB_STEP_SUMMARY"
+          echo "A genuine FRED retrieval and full model generation completed. The next job deploys this exact artifact." >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    needs: refresh
+    if: vars.TREASURY_PRODUCTION_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy the artifact produced in this workflow
+        id: deployment
+        uses: actions/deploy-pages@v4

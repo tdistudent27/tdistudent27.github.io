@@ -61,16 +61,29 @@ on:
       - "!README.md"
   workflow_dispatch:
 
+concurrency:
+  group: pages-production
+  cancel-in-progress: false
+
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   deploy:
     # available images: https://github.com/actions/runner-images#available-images
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      RUBYOPT: "-EUTF-8"
+    permissions:
+      contents: read
+      pages: read
     steps:
       - name: Checkout 🛎️
         uses: actions/checkout@v4
+        with:
+          # A queued production build must include the newest validated data commit.
+          ref: ${{ github.event_name == 'pull_request' && github.ref || github.event.repository.default_branch }}
       - name: Setup Ruby 💎
         uses: ruby/setup-ruby@v1
         with:
@@ -98,9 +111,28 @@ jobs:
         run: |
           npm install -g purgecss
           purgecss -c purgecss.config.js
-      - name: Deploy 🚀
+      - name: Configure Pages
         if: github.event_name != 'pull_request'
-        uses: JamesIves/github-pages-deploy-action@v4
+        uses: actions/configure-pages@v5
+      - name: Upload built website
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v4
         with:
-          folder: _site
-          branch: gh-pages
+          path: _site
+          retention-days: 1
+
+  publish:
+    needs: deploy
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy the built website
+        id: deployment
+        uses: actions/deploy-pages@v4

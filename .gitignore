@@ -1,4 +1,8 @@
 _site
+_research/
+.venv-treasury/
+__pycache__/
+*.pyc
 .bundle
 .sass-cache
 .jekyll-cache
