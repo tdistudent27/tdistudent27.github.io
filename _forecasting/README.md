@@ -10,6 +10,8 @@ The owner has approved committing and pushing the reviewed code. The work is pre
 
 The workflow checks out `tdistudent27/diebold_li_model` at full commit `d1d152a9dfaebde899b50e6f7895ddca552ffc2b` into `_research/`. The adapter imports `src.config`, `src.data_loader`, `src.diebold_li` and `src.forecasting` directly. It does not publish the research checkout, its exploratory notebooks or any local files. No local absolute path is embedded in the deployed code or workflow.
 
+The research repository is private. Its checkout uses the website repository's Actions secret `TREASURY_RESEARCH_TOKEN`: a fine-grained personal access token restricted to `tdistudent27/diebold_li_model` with **Contents: Read-only** permission. The website checkout and update commits continue using the website's built-in `GITHUB_TOKEN`. Research checkout credentials are not persisted.
+
 Preserved choices:
 
 - Eight FRED Treasury constant-maturity series: DGS3MO, DGS6MO, DGS1, DGS2, DGS3, DGS5, DGS7 and DGS10, in their original order.
@@ -65,7 +67,7 @@ Freshness warnings distinguish a retrieval older than 48 hours, a missing latest
 
 After explicit production approval:
 
-1. Keep both repositories public for GitHub Free standard-hosted Actions and Pages. No paid/larger runner, PAT, cloud server or paid API is required.
+1. Keep the website repository public for GitHub Free standard-hosted Actions and Pages. The research repository can remain private: create a fine-grained personal access token with resource owner `tdistudent27`, **Only select repositories → diebold_li_model**, and **Repository permissions → Contents → Read-only**. Save it in the **website** repository under **Settings → Secrets and variables → Actions → Secrets → New repository secret**, named `TREASURY_RESEARCH_TOKEN`. Renew the token and update the secret before its expiration. No paid/larger runner, cloud server or paid API is required.
 2. In the website repository's **Settings → Pages → Build and deployment**, select **GitHub Actions** as the source. The existing website deployment workflow is coordinated with the new daily workflow and also uses official Pages artifacts. The old `gh-pages` branch publisher is replaced in the prepared workflow; do not leave another independent Pages publisher running.
 3. Enable Actions and allow the official checkout, setup-python, setup-node, setup-ruby, configure-pages, upload-pages-artifact and deploy-pages actions used in the workflows.
 4. Ensure the `github-pages` environment permits the default branch. Respect any required deployment reviews.
