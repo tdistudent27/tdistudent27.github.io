@@ -8,7 +8,9 @@ layout: default
         {{ page.title }}
         {% if page.cv_pdf %}
           <a
-            {% if page.cv_pdf contains '://' %}
+            {% if page.cv_pdf_notice %}
+              href="{{ page.cv_pdf_notice | relative_url }}"
+            {% elsif page.cv_pdf contains '://' %}
               href="{{ page.cv_pdf }}"
             {% else %}
               href="{{ page.cv_pdf | prepend: 'assets/pdf/' | relative_url }}"
@@ -59,7 +61,9 @@ layout: default
         {{ page.title }}
         {% if page.cv_pdf %}
           <a
-            {% if page.cv_pdf contains '://' %}
+            {% if page.cv_pdf_notice %}
+              href="{{ page.cv_pdf_notice | relative_url }}"
+            {% elsif page.cv_pdf contains '://' %}
               href="{{ page.cv_pdf }}"
             {% else %}
               href="{{ page.cv_pdf | prepend: 'assets/pdf/' | relative_url }}"

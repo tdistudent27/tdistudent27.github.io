@@ -159,6 +159,7 @@ include: ["_pages", "_scripts"]
 exclude:
   - _forecasting/
   - _research/
+  - assets/pdf/Tommaso_deMartino_CV.pdf # Temporarily unavailable; keep the source PDF in Git.
   - bin/
   - Dockerfile
   - docker-compose.yml
