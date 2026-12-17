@@ -1,0 +1,6 @@
+# Temporarily hidden CV content. To restore, move this text back to
+# assets/json/resume.json under the matching work entry's highlights.
+work_highlights:
+  - name: European Central Bank
+    highlights:
+      - "Built a factor-based macro forecasting framework using 126 U.S. economic time series (1959–2025), extracting 7 latent factors to produce rolling real-time forecasts for industrial production and CPI inflation, achieving out-of-sample RMSEs of 1.37 and 0.60, respectively"
