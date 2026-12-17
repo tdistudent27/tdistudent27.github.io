@@ -2,9 +2,9 @@
 
 A static, automatically refreshed fixed-income research application integrated into the existing Jekyll/al-folio website at `/treasury-lab/`. The existing website's content, navigation visibility rules, photographs and CV are preserved. A new Projects entry links to the lab. No Python runs in the visitor's browser and there is no hosted backend.
 
-## Approval state
+## Production operation
 
-The owner has approved committing and pushing the reviewed code. The work is prepared on `treasury-forecasting-lab`, keeping `main` unchanged because normal `main`/`master` pushes trigger the site's deployment workflow. Production publication and daily automation still require explicit approval; do not merge this branch into `main`, dispatch production workflows or enable the production variable as part of a review-only push. No deployment is needed to review the local application. The daily workflow's refresh and deployment jobs are gated by the repository variable `TREASURY_PRODUCTION_ENABLED == 'true'`. An unset variable disables both jobs, including when manually dispatched.
+The lab is published from `main`. Normal website pushes trigger `deploy.yml`; the daily refresh runs through `treasury-refresh.yml`. Its refresh and deployment jobs require the repository variable `TREASURY_PRODUCTION_ENABLED == 'true'`. An unset variable disables both jobs, including when manually dispatched.
 
 ## Research source and methodology
 
